@@ -273,7 +273,6 @@
       <button class="btn btn-ghost btn-small" type="button" id="viewDemoBtn">See demo videos</button>
     </div>
   </header>
-  <div class="apinote" id="apiNote">Album storage isn’t connected yet — the owner needs to add the backend address (see the setup checklist). Your videos are kept only in this browser for now and won’t sync to another device.</div>
 
   <!-- Intro -->
   <section class="intro">
@@ -283,7 +282,6 @@
       <div class="stats" aria-label="Gallery summary">
         <span class="stat"><b id="statCount">4</b> videos</span>
         <span class="stat">Newest: <b id="statNewest">6 Dec 2026</b></span>
-        <span class="stat">Layout: <b>rows &amp; columns</b></span>
         <span class="stat">Album: <b id="statAlbum">Demo</b></span>
       </div>
     </div>
@@ -372,15 +370,15 @@
     <button class="btn btn-primary" type="button" id="resetFilters" style="margin-top:12px">Show all videos</button>
   </div>
 
-  <!-- Studio: prompt + repo — owner tools, collapsed by default -->
+  <!-- Studio: prompt — owner tools, collapsed by default -->
   <details class="maker" id="makerDetails">
-    <summary class="maker-summary"><span><b>Make / Add a video</b> — for the site owner</span><span class="maker-hint">Prompt form, request queue, repo settings &amp; preview picker</span></summary>
+    <summary class="maker-summary"><span><b>Make / Add a video</b> — for the site owner</span><span class="maker-hint">Prompt form &amp; request queue</span></summary>
   <section class="studio">
     <!-- Prompt panel -->
     <div class="panel" aria-labelledby="promptHeading">
-      <p class="kicker">Step 1 · Prompt</p>
+      <p class="kicker">Prompt</p>
       <h2 id="promptHeading">Ask Muse for a new video</h2>
-      <p class="sub">Write the prompt here, copy the full request, and send it to Muse in chat. When the MP4 is ready it goes into your repo and appears at the top of this gallery.</p>
+      <p class="sub">Write the prompt here, copy the full request, and send it to Muse in chat with your album link. When the MP4 is ready it lands in your album at the top of this gallery.</p>
       <form id="promptForm">
         <div class="field">
           <label for="vTitle">Video title</label>
@@ -425,58 +423,6 @@
       </div>
     </div>
 
-    <!-- Repo panel -->
-    <div class="panel" aria-labelledby="repoHeading">
-      <p class="kicker">Step 2 · GitHub repo</p>
-      <h2 id="repoHeading">Connect the repo Muse should use</h2>
-      <p class="sub">This is the repo you will add on GitHub. Muse places each finished MP4 in the videos folder — exactly how <span class="mono">theater-demo.mp4</span> was added to MentorLedger's <span class="mono">public/landing/</span> folder.</p>
-      <div class="connected" id="connectedBox">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-        <span id="connectedText"></span>
-      </div>
-      <form id="repoForm" novalidate>
-        <div class="field">
-          <label for="repoUrl">GitHub repo URL</label>
-          <input type="url" id="repoUrl" placeholder="https://github.com/your-name/video-gallery" inputmode="url" autocomplete="off">
-          <p class="error" id="repoError">That doesn't look like a GitHub repo URL — it should start with https://github.com/</p>
-          <p class="hint">Public repo: the URL alone is enough. Private repo: Muse needs access through your GitHub account — never paste a token into this page.</p>
-        </div>
-        <div class="field">
-          <label>Visibility</label>
-          <div class="segrow" role="radiogroup" aria-label="Repo visibility">
-            <label class="seg"><input type="radio" name="vis" value="Public" checked> Public — anyone with the link</label>
-            <label class="seg"><input type="radio" name="vis" value="Private"> Private — invited people only</label>
-          </div>
-          <p class="hint">Sharing with a friend? For a private repo, invite them on GitHub as a collaborator — they get the same gallery and can add videos too.</p>
-        </div>
-        <div class="two">
-          <div class="field">
-            <label for="repoFolder">Videos folder</label>
-            <input type="text" id="repoFolder" value="public/videos">
-          </div>
-          <div class="field">
-            <label for="repoBranch">Branch</label>
-            <input type="text" id="repoBranch" value="main">
-          </div>
-        </div>
-        <div class="btnrow">
-          <button class="btn btn-primary" type="submit">Save repo connection</button>
-          <button class="btn btn-ghost" type="button" id="copyPath">Copy file path</button>
-        </div>
-      </form>
-      <ol class="steps">
-        <li><b>1</b><span>Send Muse the copied request + this repo URL in chat.</span></li>
-        <li><b>2</b><span>Muse prepares the MP4 and adds it at <span class="mono" id="pathPreview">public/videos/your-video.mp4</span></span></li>
-        <li><b>3</b><span>The site rebuilds and the new video shows at the top, newest first.</span></li>
-      </ol>
-      <div class="field" style="margin-top:18px">
-        <label>Already have a ready MP4? Preview it here, in this session</label>
-        <label class="filedrop" for="mp4Input">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-          <span><b>Choose an .mp4 file</b><small>It is added to the top of the gallery instantly — nothing is uploaded anywhere.</small></span>
-        </label>
-        <input class="visually-hidden" type="file" id="mp4Input" accept="video/mp4,video/webm,video/*">
-      </div>
     </div>
   </section>
   </details>
@@ -826,27 +772,21 @@
     var style = document.getElementById("vStyle").value;
     var aspect = document.getElementById("vAspect").value;
     var len = document.getElementById("vLength").value;
-    var repo = document.getElementById("repoUrl").value.trim();
-    var folder = document.getElementById("repoFolder").value.trim() || "public/videos";
     var lines = [
       "Make a video for my Video Gallery website.",
       "",
       "Title: " + title,
       "Prompt: " + prompt,
       "Style: " + style + " · Aspect: " + aspect + " · Length: " + len,
-      ""
+      "",
+      "Album link: " + (albumId ? albumLink(albumId) : "(open the gallery first — your album link is in the menu at the top)"),
+      "Please add the finished MP4 to this album so it appears at the top of the gallery, newest first."
     ];
-    if (repo){
-      lines.push("GitHub repo: " + repo);
-      lines.push("Please add the finished MP4 in the repo at " + folder + "/ so it appears at the top of the gallery, newest first — the same way the MentorLedger demo video was placed on its landing page.");
-    } else {
-      lines.push("I will give you the GitHub repo URL in chat — please add the finished MP4 under " + folder + "/ so it appears at the top of the gallery, newest first.");
-    }
     return lines.join("\n");
   }
   document.getElementById("copyRequest").addEventListener("click", function(){
     if (!document.getElementById("vPrompt").value.trim()){ showToast("Write a prompt first."); return; }
-    copyText(buildRequest(), "Full request copied — send it to Muse in chat with your repo URL.");
+    copyText(buildRequest(), "Full request copied — send it to Muse in chat with your album link.");
   });
   var queueCount = 0;
   document.getElementById("promptForm").addEventListener("submit", function(e){
@@ -862,67 +802,6 @@
     var list = document.getElementById("queueList");
     list.insertBefore(item, list.firstChild);
     showToast("Added to the queue — copy the request and send it to Muse.");
-  });
-
-  // Repo form
-  var repoForm = document.getElementById("repoForm");
-  function slugFromTitle(){
-    var t = document.getElementById("vTitle").value.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
-    return t || "your-video";
-  }
-  function updatePath(){
-    var folder = document.getElementById("repoFolder").value.trim() || "public/videos";
-    document.getElementById("pathPreview").textContent = folder + "/" + slugFromTitle() + ".mp4";
-  }
-  document.getElementById("repoFolder").addEventListener("input", updatePath);
-  document.getElementById("vTitle").addEventListener("input", updatePath);
-  document.getElementById("copyPath").addEventListener("click", function(){
-    copyText(document.getElementById("pathPreview").textContent, "File path copied.");
-  });
-  repoForm.addEventListener("submit", function(e){
-    e.preventDefault();
-    var url = document.getElementById("repoUrl").value.trim();
-    var err = document.getElementById("repoError");
-    var ok = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(url);
-    err.classList.toggle("show", !ok);
-    if (!ok){ document.getElementById("repoUrl").focus(); return; }
-    var vis = repoForm.querySelector('input[name="vis"]:checked').value;
-    var folder = document.getElementById("repoFolder").value.trim() || "public/videos";
-    var branch = document.getElementById("repoBranch").value.trim() || "main";
-    var box = document.getElementById("connectedBox");
-    document.getElementById("connectedText").textContent = "Connected for this session: " + url.replace(/\/$/,"") + " · " + vis + " · branch " + branch + " · videos in " + folder;
-    box.classList.add("show");
-    showToast("Repo saved — now send Muse the prompt + this repo URL in chat.");
-  });
-
-  // Upload a ready MP4 (session only, object URL)
-  var sessionRank = 100;
-  document.getElementById("mp4Input").addEventListener("change", function(e){
-    var file = e.target.files && e.target.files[0];
-    if (!file) return;
-    if (file.type.indexOf("video/") !== 0){ showToast("That file is not a video — choose an MP4."); return; }
-    var url = URL.createObjectURL(file);
-    var name = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim();
-    name = name ? name.charAt(0).toUpperCase() + name.slice(1) : "Uploaded video";
-    var today = new Date();
-    var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-    var iso = today.getFullYear() + "-" + String(today.getMonth()+1).padStart(2,"0") + "-" + String(today.getDate()).padStart(2,"0");
-    videos.unshift({
-      id:"upload-" + Date.now(), title:name, isNew:true,
-      prompt:"Uploaded directly from this device as " + file.name,
-      category:"Home", date:iso, dateLabel:today.getDate() + " " + months[today.getMonth()] + " " + today.getFullYear(),
-      duration:"—", durSec:0, poster:"assets/poster-mountain.jpg", alt:name,
-      src:url, tags:["uploaded","mp4"], sessionRank:sessionRank++
-    });
-    // Mark previous newest badge off except the new one stays clear in UI by isNew on multiple is fine
-    sortSelect.value = "newest"; activeCat = "All";
-    var chips = document.querySelectorAll(".chip");
-    for (var i=0;i<chips.length;i++) chips[i].setAttribute("aria-pressed", chips[i].getAttribute("data-cat")==="All" ? "true":"false");
-    searchInput.value = ""; clearBtn.classList.remove("show");
-    render();
-    showToast("Video added at the top of the gallery.");
-    window.scrollTo({top: document.getElementById("gallery").offsetTop - 10, behavior:"smooth"});
-    e.target.value = "";
   });
 
   // ---------- Guides & Blog ----------
@@ -963,9 +842,7 @@
           '<li><b>Tap “Upload to my album”.</b> Pick your finished MP4 (up to 20 MB). The file uploads to your album.</li>' +
           '<li><b>It appears at the top.</b> The gallery always sorts newest first, so your new video is first. Tap it to watch, or Download to save a copy.</li>' +
           '<li><b>On another device?</b> Scan the QR code in the album menu, or open your album link there — the same album opens. Or copy your Album link from the album menu and share it with Muse in chat — Muse can add a finished MP4 to your album for you.</li>' +
-        '</ol>' +
-        '<h4>One thing to know</h4>' +
-        '<p>The “Preview only on this device” picker inside the owner section only <b>previews</b> a video on your own screen for that session — it does not publish anything, and other visitors will not see it. Publishing is always the “Upload to my album” button above.</p>'
+        '</ol>'
     },
     {
       id:"watch-download", title:"How to watch and download a video", category:"Watching",
@@ -1196,11 +1073,9 @@
   async function loadAlbum(){
     if (!albumId) return;
     if (!API_CONFIGURED) {
-      document.getElementById("apiNote").classList.add("show");
       setAlbum([]);
       return;
     }
-    document.getElementById("apiNote").classList.remove("show");
     var wake = setTimeout(function(){ showToast("Waking up the gallery — the free server sleeps when idle; this can take about a minute."); }, 5000);
     try {
       var res = await fetch(API_BASE + "/api/albums/" + encodeURIComponent(albumId) + "/videos", { headers: apiHeaders() });
@@ -1246,7 +1121,6 @@
       }
     }
     storeAlbumId(newAlbumUuid());
-    document.getElementById("apiNote").classList.add("show");
     setAlbum([]);
   }
   function openModal(id){ var m = document.getElementById(id); if (!m) return; m.hidden = false; m.classList.add("open"); document.body.style.overflow = "hidden"; }
@@ -1404,7 +1278,6 @@
   });
   initAlbum();
 
-  updatePath();
   render();
   renderGuides();
 })();
