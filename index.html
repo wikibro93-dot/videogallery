@@ -118,12 +118,6 @@
   .card .card-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
   .grid.list .card{flex-direction:row}
   .grid.list .card .thumb{flex:0 0 320px;aspect-ratio:16/9}
-  .upload-tile{border:2px dashed var(--line);border-radius:var(--radius);background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px 20px;text-align:center;cursor:pointer;color:var(--ink-2);min-height:220px}
-  .upload-tile:hover{border-color:var(--accent);color:var(--ink)}
-  .upload-tile .ic{width:52px;height:52px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
-  .upload-tile .ic svg{width:24px;height:24px}
-  .upload-tile b{font-family:"Outfit",sans-serif;font-size:17px;color:var(--ink)}
-  .upload-tile small{font-size:13.5px;max-width:30ch}
   .empty{display:none;text-align:center;padding:56px 20px;border:1px dashed var(--line);border-radius:var(--radius);margin-top:16px;color:var(--ink-2)}
   .empty.show{display:block}
   .empty h3{font-size:22px;color:var(--ink);margin-bottom:8px}
@@ -220,6 +214,24 @@
   .toast.show{transform:translate(-50%,0)}
   footer{margin-top:48px;border-top:1px solid var(--line);padding-top:20px;color:var(--ink-3);font-size:14px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
 
+  /* ---------- Account / album bar + maker section ---------- */
+  .authbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:18px 0 4px}
+  .authbar .brand{font-family:"Outfit",sans-serif;font-weight:800;font-size:20px;letter-spacing:-.02em}
+  .autharea{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .auth-note{font-size:14px;color:var(--ink-2)}
+  .auth-email{font-size:14px;font-weight:700}
+  .apinote{display:none;background:var(--gold-soft);color:var(--gold);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:14px;font-weight:600;margin-top:12px}
+  .apinote.show{display:block}
+  .album-empty{display:none;text-align:center;padding:52px 20px;border:1px dashed var(--line);border-radius:var(--radius);margin-top:16px;color:var(--ink-2)}
+  .album-empty.show{display:block}
+  .album-empty h2{font-size:24px;color:var(--ink);margin-bottom:8px}
+  .maker{margin-top:44px}
+  .maker-summary{cursor:pointer;list-style:none;background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius);padding:16px 20px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;box-shadow:var(--shadow)}
+  .maker-summary::-webkit-details-marker{display:none}
+  .maker-summary b{font-family:"Outfit",sans-serif;font-size:18px}
+  .maker-hint{font-size:14px;color:var(--ink-3)}
+  .maker .studio{margin-top:16px}
+
   @media (max-width: 900px){
     .intro{grid-template-columns:1fr;align-items:start}
     .grid{grid-template-columns:repeat(2,1fr)}
@@ -244,35 +256,57 @@
     .panel{padding:19px 16px}
   }
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
 <div class="wrap">
+
+  <!-- Account / album bar: no sign-in — this browser IS the album. -->
+  <header class="authbar">
+    <div class="brand"><span aria-hidden="true">▶</span> Video Gallery</div>
+    <div class="autharea" id="albumMenu">
+      <span class="auth-note" id="albumLabel">My album</span>
+      <button class="btn btn-ghost btn-small" type="button" id="copyAlbumLinkBtn">Copy album link</button>
+      <button class="btn btn-ghost btn-small" type="button" id="showQrBtn">Show QR code</button>
+      <button class="btn btn-ghost btn-small" type="button" id="showRecoveryBtn">Recovery code</button>
+      <button class="btn btn-ghost btn-small" type="button" id="recoverAlbumBtn">Recover album</button>
+      <button class="btn btn-ghost btn-small" type="button" id="viewDemoBtn">See demo videos</button>
+    </div>
+  </header>
+  <div class="apinote" id="apiNote">Album storage isn’t connected yet — the owner needs to add the backend address (see the setup checklist). Your videos are kept only in this browser for now and won’t sync to another device.</div>
 
   <!-- Intro -->
   <section class="intro">
     <div>
       <h1>Your videos, <em>newest first</em> — in one gallery.</h1>
-      <p class="lead">Give Muse a prompt, give Muse your GitHub repo, and the finished MP4 lands here — the same way the MentorLedger demo video was placed on its landing page: a ready file in the repo's <span class="mono">public/</span> folder, played right on the site.</p>
+      <p class="lead">Watch and download videos — your own album, newest first. No sign-in: this browser has its own album, and you can open the same album on your phone with the QR code.</p>
       <div class="stats" aria-label="Gallery summary">
         <span class="stat"><b id="statCount">4</b> videos</span>
-        <span class="stat">Newest: <b>6 Dec 2026</b></span>
+        <span class="stat">Newest: <b id="statNewest">6 Dec 2026</b></span>
         <span class="stat">Layout: <b>rows &amp; columns</b></span>
-        <span class="stat">Repo folder: <b>public/videos</b></span>
+        <span class="stat">Album: <b id="statAlbum">Demo</b></span>
       </div>
     </div>
     <div class="flow" aria-label="How a new video gets here">
-      <h2>How a new video gets here</h2>
+      <h2>How to watch &amp; download</h2>
       <ol>
-        <li><span><b>Prompt Muse</b> — write what the video should show, below.</span></li>
-        <li><span><b>Share the repo</b> — paste the GitHub URL, public or private.</span></li>
-        <li><span><b>Muse adds the MP4</b> — the file goes into <span class="mono">public/videos</span>.</span></li>
-        <li><span><b>It appears on top</b> — newest videos always sit first.</span></li>
+        <li><span><b>Your album is automatic</b> — this browser gets its own album. No sign-in, no password.</span></li>
+        <li><span><b>Watch or download</b> — tap any video to play it, Download to save the MP4.</span></li>
+        <li><span><b>Add a video</b> — upload an MP4 to your album; it appears on top, newest first.</span></li>
+        <li><span><b>Share with Muse</b> — copy your Album link from the menu above, send it with your prompt in chat, and the finished video lands in your album. On another device? Scan the QR code in the album menu.</span></li>
       </ol>
     </div>
   </section>
 
+  <div class="album-empty" id="albumEmpty">
+    <h2>Your album is empty</h2>
+    <p>You haven’t added a video yet. Upload an MP4 and it will appear here, newest first.</p>
+    <button class="btn btn-primary" type="button" id="emptyUploadBtn" style="margin-top:14px">Upload your first video</button>
+    <button class="btn btn-ghost" type="button" id="emptyDemoBtn" style="margin-top:14px">See demo videos</button>
+  </div>
+
   <!-- Featured theater, MentorLedger style -->
-  <section class="theater" aria-label="Featured video">
+  <section class="theater" id="featuredTheater" aria-label="Featured video">
     <div class="screen">
       <video id="featuredVideo" controls preload="none" poster="assets/poster-mountain.jpg" playsinline>
         <source src="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4" type="video/mp4">
@@ -283,15 +317,11 @@
       <div>
         <span class="badge new">Newest</span>
         <span class="badge file">Featured</span>
-        <h2 style="margin-top:10px">Mountain Valley at Golden Sunset</h2>
-        <p class="prompt">“A serene mountain valley in northern Pakistan at golden sunset, a clear river flowing through green meadows, snow-capped peaks in the background, birds flying across the sky, calm and peaceful mood with soft instrumental music.”</p>
+        <h2 style="margin-top:10px" id="featuredTitle">Mountain Valley at Golden Sunset</h2>
+        <p class="prompt" id="featuredDesc">A golden-sunset valley with a river and snowy peaks — a 10-second sample.</p>
       </div>
       <div class="actions">
-        <button class="btn btn-dark" type="button" data-copy="A serene mountain valley in northern Pakistan at golden sunset, a clear river flowing through green meadows, snow-capped peaks in the background, birds flying across the sky, calm and peaceful mood with soft instrumental music">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
-          Copy prompt
-        </button>
-        <a class="btn btn-outline-light" href="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4" download>
+        <a class="btn btn-outline-light" id="featuredDownload" href="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4" download>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
           Download MP4
         </a>
@@ -321,7 +351,9 @@
         <button type="button" id="viewGrid" aria-pressed="true">▦ Grid</button>
         <button type="button" id="viewList" aria-pressed="false">☰ List</button>
       </div>
+      <button class="btn btn-primary" type="button" id="uploadToAlbumBtn" style="display:none">↑ Upload to my album</button>
     </div>
+    <input class="visually-hidden" type="file" id="albumUploadInput" accept="video/mp4,video/webm,video/*">
     <div class="chips" id="chipRow" role="group" aria-label="Filter by category">
       <button class="chip" type="button" data-cat="All" aria-pressed="true">All videos</button>
       <button class="chip" type="button" data-cat="Nature" aria-pressed="false">Nature</button>
@@ -340,7 +372,9 @@
     <button class="btn btn-primary" type="button" id="resetFilters" style="margin-top:12px">Show all videos</button>
   </div>
 
-  <!-- Studio: prompt + repo -->
+  <!-- Studio: prompt + repo — owner tools, collapsed by default -->
+  <details class="maker" id="makerDetails">
+    <summary class="maker-summary"><span><b>Make / Add a video</b> — for the site owner</span><span class="maker-hint">Prompt form, request queue, repo settings &amp; preview picker</span></summary>
   <section class="studio">
     <!-- Prompt panel -->
     <div class="panel" aria-labelledby="promptHeading">
@@ -445,6 +479,7 @@
       </div>
     </div>
   </section>
+  </details>
 
   <!-- Guides & Blog -->
   <section class="guides" id="guides" aria-labelledby="guidesHeading">
@@ -476,7 +511,7 @@
 
   <footer>
     <span>Newest videos always appear first. Search covers titles, prompts, and tags.</span>
-    <span>Playback files marked “demo” are sample MP4s — replace them with the real file from your repo.</span>
+    <span>Demo videos are samples. Your own album opens automatically — no sign-in.</span>
   </footer>
 </div>
 
@@ -490,7 +525,6 @@
       <h3 id="modalTitle"></h3>
       <p class="mprompt" id="modalPrompt"></p>
       <div class="btnrow" style="margin-top:14px">
-        <button class="btn btn-dark btn-small" type="button" id="modalCopy">Copy prompt</button>
         <a class="btn btn-dark btn-small" id="modalDownload" href="#" download>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="width:16px;height:16px"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
           Download MP4
@@ -514,16 +548,74 @@
   </div>
 </div>
 
+<!-- QR code modal: scan to open this album on another device -->
+<div class="modal" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrTitle" hidden>
+  <div class="backdrop" id="qrBackdrop"></div>
+  <div class="box">
+    <button class="close" type="button" id="qrClose" aria-label="Close">✕</button>
+    <div class="mbox">
+      <h3 id="qrTitle">Scan to open this album</h3>
+      <p class="mprompt">Point your phone camera at the code — the same album opens on that device. Anyone with this link can open the album, so share it only with people you trust.</p>
+      <div id="qrBox" style="display:flex;justify-content:center;padding:12px 0;min-height:160px;align-items:center"></div>
+      <p class="mprompt" id="qrFallback" style="word-break:break-all" hidden></p>
+      <div class="btnrow" style="margin-top:14px">
+        <button class="btn btn-dark btn-small" type="button" id="copyQrLinkBtn">Copy album link</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recovery code modal: the way back in after browser data is cleared -->
+<div class="modal" id="recoveryModal" role="dialog" aria-modal="true" aria-labelledby="recoveryTitle" hidden>
+  <div class="backdrop" id="recoveryBackdrop"></div>
+  <div class="box">
+    <button class="close" type="button" id="recoveryClose" aria-label="Close">✕</button>
+    <div class="mbox">
+      <h3 id="recoveryTitle">Your recovery code</h3>
+      <p class="mprompt">Write this code down somewhere safe. If you clear your browser data, this code is the only way to get your album back.</p>
+      <p style="font-size:28px;letter-spacing:.12em;text-align:center;margin:16px 0"><b id="recoveryCodeText">—</b></p>
+      <div class="btnrow" style="margin-top:14px">
+        <button class="btn btn-dark btn-small" type="button" id="copyRecoveryBtn">Copy code</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recover album modal: enter a code from another browser -->
+<div class="modal" id="recoverModal" role="dialog" aria-modal="true" aria-labelledby="recoverTitle" hidden>
+  <div class="backdrop" id="recoverBackdrop"></div>
+  <div class="box">
+    <button class="close" type="button" id="recoverClose" aria-label="Close">✕</button>
+    <div class="mbox">
+      <h3 id="recoverTitle">Recover an album</h3>
+      <p class="mprompt">Enter the 8-character recovery code from the browser that created the album. That album will open here.</p>
+      <div class="field" style="margin-top:12px">
+        <label for="recoverInput">Recovery code</label>
+        <input type="text" id="recoverInput" placeholder="e.g. K7Q2-M4XD" autocomplete="off" style="text-transform:uppercase">
+      </div>
+      <div class="btnrow" style="margin-top:14px">
+        <button class="btn btn-dark btn-small" type="button" id="recoverSubmitBtn">Recover album</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function(){
   "use strict";
+  /* ---------- Album config — fill in during setup (see SETUP.md) ---------- */
+  var API_BASE = (window.VIDEOGALLERY_API_BASE || "https://videogallery-api.onrender.com").replace(/\/$/, "");
+  var API_CONFIGURED = API_BASE.indexOf("YOUR-") === -1 && API_BASE.indexOf("YOUR_") === -1;
+  var DEFAULT_POSTER = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='640' height='360'><rect width='640' height='360' fill='%23151513'/><text x='320' y='190' font-family='sans-serif' font-size='28' fill='%23f2f2ee' text-anchor='middle'>Your video</text></svg>";
+
   var SAMPLE_NOTE = "Demo playback file";
-  var videos = [
+  var DEMO_VIDEOS = [
     {
       id:"mountain", title:"Mountain Valley at Golden Sunset", isNew:true,
       prompt:"A serene mountain valley in northern Pakistan at golden sunset, a clear river flowing through green meadows, snow-capped peaks in the background, birds flying across the sky, calm and peaceful mood with soft instrumental music",
+      desc:"A golden-sunset valley with a river and snowy peaks — a 10-second sample.",
       category:"Nature", date:"2026-12-06", dateLabel:"6 Dec 2026", duration:"0:10", durSec:10,
       poster:"assets/poster-mountain.jpg", alt:"Golden sunset over a green mountain valley with a river and snow-capped peaks",
       src:"https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4",
@@ -532,6 +624,7 @@
     {
       id:"market", title:"Busy Street Market at Dusk", isNew:false,
       prompt:"A busy street market at dusk, colorful shops, people walking, warm lights, cinematic camera movement, lively street sounds",
+      desc:"A busy street market at dusk — a 5-second sample.",
       category:"City", date:"2026-12-05", dateLabel:"5 Dec 2026", duration:"0:05", durSec:5,
       poster:"assets/poster-market.jpg", alt:"Colorful street market at dusk with warm shop lights and people walking",
       src:"https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
@@ -540,6 +633,7 @@
     {
       id:"cat", title:"White Cat & the Ball of Yarn", isNew:false,
       prompt:"A cute white cat playing with a ball of yarn in a sunny living room, soft natural light, playful mood",
+      desc:"A white cat playing with yarn — a 10-second sample.",
       category:"Home", date:"2026-12-04", dateLabel:"4 Dec 2026", duration:"0:10", durSec:10,
       poster:"assets/poster-cat.jpg", alt:"White cat playing with red yarn in a sunny living room",
       src:"https://www.w3schools.com/html/mov_bbb.mp4",
@@ -548,12 +642,20 @@
     {
       id:"mentor", title:"Trading Mentor Studio — Sample", isNew:false,
       prompt:"A presenter in a modern trading studio pointing at a candlestick chart on a big screen, calm professional narration introducing a live class for students",
+      desc:"A presenter in a trading studio — a 52-second sample.",
       category:"Product", date:"2026-11-13", dateLabel:"13 Nov 2026", duration:"0:52", durSec:52,
       poster:"assets/poster-mentor.jpg", alt:"Trading mentor studio with a large candlestick chart on the screen",
       src:"https://media.w3.org/2010/05/sintel/trailer.mp4",
       tags:["trading","studio","demo","landing page","presenter"]
     }
   ];
+
+  var videos = DEMO_VIDEOS.slice();
+  var albumMode = "demo"; // "demo" = demo album, "album" = this browser's album
+  var albumId = null;      // this browser's album UUID (null in demo mode)
+  var recoveryCode = null; // this browser's recovery code, if known
+  var ALBUM_KEY = "vg_album_id";
+  var RECOVERY_KEY = "vg_recovery_code";
 
   var grid = document.getElementById("galleryGrid");
   var emptyState = document.getElementById("emptyState");
@@ -631,35 +733,31 @@
         '</button>' +
         '<div class="body">' +
           '<h3>' + esc(v.title) + '</h3>' +
-          '<p class="prompt">“' + esc(v.prompt) + '”</p>' +
-          '<div class="meta"><span class="cat">' + esc(v.category) + '</span><span>' + esc(v.dateLabel) + '</span><span>' + (v.sessionRank ? 'Uploaded this session' : SAMPLE_NOTE) + '</span></div>' +
+          '<p class="prompt">' + esc(v.desc || v.title) + '</p>' +
+          '<div class="meta"><span class="cat">' + esc(v.category) + '</span><span>' + esc(v.dateLabel) + '</span><span>' + (v.sessionRank ? 'Uploaded this session' : (v.fromAlbum ? 'Your album' : SAMPLE_NOTE)) + '</span></div>' +
           '<div class="card-actions">' +
             '<button class="btn btn-primary btn-small" type="button" data-play>▶ Watch</button>' +
             '<a class="btn btn-ghost btn-small" href="' + esc(v.src) + '" download data-download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="width:16px;height:16px"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Download</a>' +
-            '<button class="btn btn-ghost btn-small" type="button" data-copycard>Copy prompt</button>' +
           '</div>' +
         '</div>';
       card.querySelector(".thumb").addEventListener("click", function(){ openTheater(v); });
       card.querySelector("[data-play]").addEventListener("click", function(){ openTheater(v); });
-      card.querySelector("[data-copycard]").addEventListener("click", function(){ copyText(v.prompt, "Prompt copied — paste it to Muse in chat."); });
       grid.appendChild(card);
     });
 
-    // Upload tile at the end of the grid
-    var tile = document.createElement("button");
-    tile.type = "button";
-    tile.className = "upload-tile";
-    tile.innerHTML = '<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span><b>Add a ready MP4</b><small>Pick a finished video file and it appears at the top of the gallery, in this session.</small>';
-    tile.addEventListener("click", function(){ document.getElementById("mp4Input").click(); });
-    grid.appendChild(tile);
 
-    emptyState.classList.toggle("show", list.length === 0);
-    tile.style.display = list.length === 0 ? "none" : "";
+    emptyState.classList.toggle("show", list.length === 0 && !(albumMode === "album" && videos.length === 0));
     var q = searchInput.value.trim();
     resultLine.innerHTML = "Showing <b>" + list.length + "</b> of <b>" + videos.length + "</b> videos" +
       (activeCat !== "All" ? " in <b>" + esc(activeCat) + "</b>" : "") +
       (q ? " matching “<b>" + esc(q) + "</b>”" : "") +
       (sortSelect.value === "newest" ? " — newest first" : "");
+    // Album state: an empty signed-in album gets its own panel, not the theater.
+    var albumEmptyEl = document.getElementById("albumEmpty");
+    var theaterEl = document.getElementById("featuredTheater");
+    var isEmptyAlbum = albumMode === "album" && videos.length === 0;
+    if (albumEmptyEl) albumEmptyEl.classList.toggle("show", isEmptyAlbum);
+    if (theaterEl) theaterEl.style.display = isEmptyAlbum ? "none" : "";
   }
 
   // Search / sort / chips / view
@@ -688,11 +786,6 @@
   viewGrid.addEventListener("click", function(){ grid.classList.remove("list"); viewGrid.setAttribute("aria-pressed","true"); viewList.setAttribute("aria-pressed","false"); });
   viewList.addEventListener("click", function(){ grid.classList.add("list"); viewList.setAttribute("aria-pressed","true"); viewGrid.setAttribute("aria-pressed","false"); });
 
-  // Copy buttons (featured + generic)
-  document.querySelectorAll("[data-copy]").forEach(function(el){
-    el.addEventListener("click", function(){ copyText(el.getAttribute("data-copy"), "Prompt copied — paste it to Muse in chat."); });
-  });
-
   // Theater modal
   var modal = document.getElementById("theaterModal");
   var modalVideo = document.getElementById("modalVideo");
@@ -701,7 +794,7 @@
     currentModalVideo = v;
     lastFocus = document.activeElement;
     document.getElementById("modalTitle").textContent = v.title;
-    document.getElementById("modalPrompt").textContent = "“" + v.prompt + "”";
+    document.getElementById("modalPrompt").textContent = v.desc || v.title;
     document.getElementById("modalMeta").textContent = v.category + " · " + v.dateLabel + " · " + v.duration;
     var dl = document.getElementById("modalDownload");
     dl.href = v.src;
@@ -725,9 +818,6 @@
   document.getElementById("modalClose").addEventListener("click", closeTheater);
   document.getElementById("modalBackdrop").addEventListener("click", closeTheater);
   document.addEventListener("keydown", function(e){ if (e.key === "Escape" && modal.classList.contains("open")) closeTheater(); });
-  document.getElementById("modalCopy").addEventListener("click", function(){
-    if (currentModalVideo) copyText(currentModalVideo.prompt, "Prompt copied — paste it to Muse in chat.");
-  });
 
   // Prompt form -> full request text + queue
   function buildRequest(){
@@ -849,7 +939,7 @@
           '<li><b>Describe the scene.</b> In the “Ask Muse for a new video” box on this page, give your video a title and write the prompt: what happens, where it happens, the mood, and anything specific — for example “a clear river flowing through green meadows, snow-capped peaks, calm and peaceful mood”.</li>' +
           '<li><b>Pick the shape.</b> Choose a style (Cinematic, Realistic, Animation…), an aspect — 16:9 landscape fits this gallery best — and a length.</li>' +
           '<li><b>Copy the request.</b> Tap <b>Copy request for Muse</b>. The full request — title, prompt, style, aspect, length — is copied as one message.</li>' +
-          '<li><b>Send it to Muse in chat.</b> Paste the request into a Muse chat and send it. If you also paste your GitHub repo URL (Step 2 panel on this page), Muse can place the finished file in the repo for you.</li>' +
+          '<li><b>Send it to Muse in chat.</b> Paste the request into a Muse chat and send it — along with your Album link (copy it from the album menu at the top of this page). Muse can add the finished MP4 to your album, and it will be waiting at the top when you open the site.</li>' +
           '<li><b>Get the finished MP4.</b> Muse makes the video and hands you the MP4 file. That single file is all you need — the next guide shows how to put it in the gallery.</li>' +
         '</ol>' +
         '<h4>Tips for a better prompt</h4>' +
@@ -862,21 +952,20 @@
     },
     {
       id:"add-mp4", title:"How to add your MP4 to the gallery", category:"Publishing",
-      date:"2026-12-06", dateLabel:"6 Dec 2026", readTime:"4 min read",
-      excerpt:"Upload the finished MP4 to the GitHub repo’s public/videos folder, add one entry to the gallery list, and it appears on the site — newest first.",
-      tags:["upload","github","repo","publish","mp4","public/videos"],
+      date:"2026-12-06", dateLabel:"6 Dec 2026", readTime:"3 min read",
+      excerpt:"Open the page, upload your finished MP4 to your own album, and it appears at the top — newest first. No repo, no code, no sign-in.",
+      tags:["upload","album","publish","mp4","qr code"],
       body:
-        '<p>The gallery reads its video list from the site’s code, and the video files live in the GitHub repo. So publishing takes two small parts: <b>the file</b> and <b>one list entry</b>. Doing only one of them is not enough — a file in the folder with no entry never appears, and an entry with no file cannot play.</p>' +
+        '<p>Your videos live in <b>your album</b> — the album that belongs to this browser. Adding a video takes one upload, and nobody else sees it.</p>' +
         '<h4>Step by step</h4>' +
         '<ol>' +
-          '<li><b>Open the repo on GitHub</b> — the same repo this site is deployed from.</li>' +
-          '<li><b>Upload the MP4.</b> Go into the <code>public/videos</code> folder, choose <b>Add file → Upload files</b>, pick your finished MP4, and commit it. Use a simple file name with no spaces, like <code>mountain-sunset.mp4</code>.</li>' +
-          '<li><b>Add the gallery entry.</b> In <code>index.html</code>, add one entry to the video list at the top of the list: the title, the prompt you used, the category, today’s date, and the file path <code>public/videos/mountain-sunset.mp4</code>. Not comfortable editing code? Ask Muse in chat: “Add this MP4 to my gallery” with the file name — Muse adds the entry for you.</li>' +
-          '<li><b>Commit / push to the main branch.</b> The site rebuilds and redeploys automatically — on Vercel this takes a few seconds.</li>' +
-          '<li><b>Refresh the site.</b> Your video is at the top of the gallery, because the gallery always sorts newest first by the date in the entry.</li>' +
+          '<li><b>Open the page.</b> Your album opens automatically — it is empty the first time, and that is normal.</li>' +
+          '<li><b>Tap “Upload to my album”.</b> Pick your finished MP4 (up to 20 MB). The file uploads to your album.</li>' +
+          '<li><b>It appears at the top.</b> The gallery always sorts newest first, so your new video is first. Tap it to watch, or Download to save a copy.</li>' +
+          '<li><b>On another device?</b> Scan the QR code in the album menu, or open your album link there — the same album opens. Or copy your Album link from the album menu and share it with Muse in chat — Muse can add a finished MP4 to your album for you.</li>' +
         '</ol>' +
         '<h4>One thing to know</h4>' +
-        '<p>The “Add a ready MP4” picker inside this app only <b>previews</b> the video on your own screen for that session — it does not publish anything, and other visitors will not see it. Publishing is always the repo upload above.</p>'
+        '<p>The “Preview only on this device” picker inside the owner section only <b>previews</b> a video on your own screen for that session — it does not publish anything, and other visitors will not see it. Publishing is always the “Upload to my album” button above.</p>'
     },
     {
       id:"watch-download", title:"How to watch and download a video", category:"Watching",
@@ -893,7 +982,7 @@
         '</ol>' +
         '<h4>Downloading</h4>' +
         '<ol>' +
-          '<li>Tap <b>Download</b> — you will find it in three places: under the featured player (<b>Download MP4</b>), on every video card, and inside the Watch theater next to “Copy prompt”.</li>' +
+          '<li>Tap <b>Download</b> — you will find it in three places: under the featured player (<b>Download MP4</b>), on every video card, and inside the Watch theater.</li>' +
           '<li>The browser saves <b>the exact MP4 file that plays</b> on the site — same video, same quality.</li>' +
           '<li>On a phone, the file lands in your Downloads / Files app; on a computer, in your Downloads folder.</li>' +
         '</ol>' +
@@ -978,6 +1067,342 @@
   document.getElementById("guideModalClose").addEventListener("click", closeGuide);
   document.getElementById("guideModalBackdrop").addEventListener("click", closeGuide);
   document.addEventListener("keydown", function(e){ if (e.key === "Escape" && guideModal.classList.contains("open")) closeGuide(); });
+
+  /* ---------- Albums: browser ID + QR link + recovery code, uploads ---------- */
+  function fmtDur(sec){
+    if (sec == null || !isFinite(sec)) return "—";
+    sec = Math.round(sec);
+    return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+  }
+  function resetVideoFilters(){
+    sortSelect.value = "newest"; activeCat = "All"; searchInput.value = "";
+    clearBtn.classList.remove("show");
+    var chips = document.querySelectorAll("#chipRow .chip");
+    for (var i = 0; i < chips.length; i++) chips[i].setAttribute("aria-pressed", chips[i].getAttribute("data-cat") === "All" ? "true" : "false");
+  }
+  function newestVideo(){
+    if (!videos.length) return null;
+    var best = videos[0];
+    for (var i = 1; i < videos.length; i++){
+      var v = videos[i];
+      if (v.date > best.date || (v.date === best.date && (v.sessionRank || 0) > (best.sessionRank || 0))) best = v;
+    }
+    return best;
+  }
+  function updateFeatured(){
+    var v = newestVideo();
+    var fv = document.getElementById("featuredVideo");
+    if (!v || !fv) return;
+    fv.poster = v.poster || "";
+    fv.src = v.src;
+    fv.load();
+    document.getElementById("featuredTitle").textContent = v.title;
+    document.getElementById("featuredDesc").textContent = v.desc || v.title;
+    var dl = document.getElementById("featuredDownload");
+    dl.href = v.src;
+    dl.setAttribute("download", v.title.replace(/[^\w\- ]+/g, "").trim() + ".mp4");
+    var sn = document.getElementById("statNewest");
+    if (sn) sn.textContent = v.dateLabel;
+  }
+  function mapApiVideo(v){
+    var d = v.created_at ? new Date(v.created_at) : new Date();
+    var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    var iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    return {
+      id: v.id, title: v.title, isNew: false,
+      prompt: v.prompt || "",
+      desc: (v.prompt || v.title).split(".")[0].slice(0, 120),
+      category: "My videos", date: iso,
+      dateLabel: d.getDate() + " " + months[d.getMonth()] + " " + d.getFullYear(),
+      duration: fmtDur(v.duration_sec), durSec: v.duration_sec || 0,
+      poster: v.poster_url || DEFAULT_POSTER, alt: v.title,
+      src: v.video_url, tags: ["my album"], fromAlbum: true
+    };
+  }
+  function ensureMyVideosChip(){
+    if (document.querySelector('#chipRow [data-cat="My videos"]')) return;
+    var btn = document.createElement("button");
+    btn.className = "chip"; btn.type = "button";
+    btn.setAttribute("data-cat", "My videos"); btn.setAttribute("aria-pressed", "false");
+    btn.textContent = "My videos";
+    document.getElementById("chipRow").appendChild(btn);
+  }
+  function setDemo(){
+    albumMode = "demo";
+    videos = DEMO_VIDEOS.slice();
+    document.getElementById("uploadToAlbumBtn").style.display = "none";
+    document.getElementById("viewDemoBtn").textContent = "Back to my album";
+    document.getElementById("albumLabel").textContent = "Demo album";
+    document.getElementById("statAlbum").textContent = "Demo";
+    var chip = document.querySelector('#chipRow [data-cat="My videos"]');
+    if (chip) chip.remove();
+    resetVideoFilters();
+    updateFeatured();
+    render();
+  }
+  function setAlbum(list){
+    albumMode = "album";
+    videos = list.map(mapApiVideo);
+    document.getElementById("uploadToAlbumBtn").style.display = "";
+    document.getElementById("viewDemoBtn").textContent = "See demo videos";
+    document.getElementById("albumLabel").textContent = "My album";
+    document.getElementById("statAlbum").textContent = "My album";
+    ensureMyVideosChip();
+    resetVideoFilters();
+    updateFeatured();
+    render();
+  }
+  function apiHeaders(){
+    var h = { "Content-Type": "application/json" };
+    if (albumId) h["X-Album-Id"] = albumId;
+    return h;
+  }
+  function albumLink(id){
+    return location.origin + location.pathname + "?album=" + encodeURIComponent(id);
+  }
+  function isUuid(s){
+    return typeof s === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+  }
+  function newAlbumUuid(){
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    // Fallback for very old browsers without randomUUID.
+    var s = "";
+    for (var i = 0; i < 36; i++){
+      if (i === 8 || i === 13 || i === 18 || i === 23) s += "-";
+      else if (i === 14) s += "4";
+      else if (i === 19) s += "89ab"[Math.floor(Math.random() * 4)];
+      else s += "0123456789abcdef"[Math.floor(Math.random() * 16)];
+    }
+    return s;
+  }
+  function storeAlbumId(id){
+    albumId = id;
+    try { localStorage.setItem(ALBUM_KEY, id); } catch (e) { /* private mode */ }
+  }
+  function storeRecoveryCode(code){
+    recoveryCode = code;
+    try { localStorage.setItem(RECOVERY_KEY, code); } catch (e) { /* private mode */ }
+  }
+  async function createAlbumOnServer(){
+    // Ask the backend for a fresh album: it returns the UUID + recovery
+    // code (shown once — the browser must save it).
+    var res = await fetch(API_BASE + "/api/albums", { method: "POST", headers: { "Content-Type": "application/json" } });
+    if (!res.ok) throw new Error("Could not create an album (" + res.status + ").");
+    var data = await res.json();
+    storeAlbumId(data.id);
+    if (data.recovery_code) storeRecoveryCode(data.recovery_code);
+    return data.id;
+  }
+  async function loadAlbum(){
+    if (!albumId) return;
+    if (!API_CONFIGURED) {
+      document.getElementById("apiNote").classList.add("show");
+      setAlbum([]);
+      return;
+    }
+    document.getElementById("apiNote").classList.remove("show");
+    var wake = setTimeout(function(){ showToast("Waking up the gallery — the free server sleeps when idle; this can take about a minute."); }, 5000);
+    try {
+      var res = await fetch(API_BASE + "/api/albums/" + encodeURIComponent(albumId) + "/videos", { headers: apiHeaders() });
+      if (!res.ok) throw new Error("Album failed to load (" + res.status + ").");
+      var data = await res.json();
+      setAlbum(data.videos || []);
+    } catch (e) {
+      showToast("Could not load your album — check your connection and try again.");
+      setAlbum([]);
+    } finally { clearTimeout(wake); }
+  }
+  async function initAlbum(){
+    // 1. A shared link / scanned QR (?album=<id>) adopts that album.
+    var params = new URLSearchParams(location.search);
+    var shared = params.get("album");
+    if (shared && isUuid(shared)) {
+      storeAlbumId(shared);
+      recoveryCode = null;
+      try { localStorage.removeItem(RECOVERY_KEY); } catch (e) {}
+      try { history.replaceState(null, "", location.pathname); } catch (e) {}
+      showToast("Opened a shared album.");
+      loadAlbum();
+      return;
+    }
+    // 2. This browser already has an album — open it.
+    var stored = null;
+    try { stored = localStorage.getItem(ALBUM_KEY); } catch (e) {}
+    if (stored && isUuid(stored)) {
+      albumId = stored;
+      try { recoveryCode = localStorage.getItem(RECOVERY_KEY); } catch (e) {}
+      loadAlbum();
+      return;
+    }
+    // 3. Brand-new browser: create an album on the server if possible,
+    // otherwise fall back to a local-only ID until the backend connects.
+    if (API_CONFIGURED) {
+      try {
+        await createAlbumOnServer();
+        loadAlbum();
+        return;
+      } catch (e) {
+        showToast("Could not reach the album server — using a local album for now.");
+      }
+    }
+    storeAlbumId(newAlbumUuid());
+    document.getElementById("apiNote").classList.add("show");
+    setAlbum([]);
+  }
+  function openModal(id){ var m = document.getElementById(id); if (!m) return; m.hidden = false; m.classList.add("open"); document.body.style.overflow = "hidden"; }
+  function closeModal(id){ var m = document.getElementById(id); if (!m) return; m.classList.remove("open"); m.hidden = true; document.body.style.overflow = ""; }
+  document.getElementById("copyAlbumLinkBtn").addEventListener("click", function(){
+    if (!albumId) { showToast("No album open yet."); return; }
+    copyText(albumLink(albumId), "Album link copied — paste it to Muse in chat with your prompt.");
+  });
+  document.getElementById("showQrBtn").addEventListener("click", function(){
+    if (!albumId) { showToast("No album open yet."); return; }
+    var box = document.getElementById("qrBox");
+    var fb = document.getElementById("qrFallback");
+    box.innerHTML = "";
+    fb.hidden = true;
+    var link = albumLink(albumId);
+    if (typeof QRCode !== "undefined") {
+      try {
+        new QRCode(box, { text: link, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
+      } catch (e) {
+        fb.textContent = link;
+        fb.hidden = false;
+      }
+    } else {
+      // QR library did not load (offline / blocked CDN) — the link itself
+      // still works, so show it as text instead of failing silently.
+      fb.textContent = link;
+      fb.hidden = false;
+    }
+    openModal("qrModal");
+  });
+  document.getElementById("qrClose").addEventListener("click", function(){ closeModal("qrModal"); });
+  document.getElementById("qrBackdrop").addEventListener("click", function(){ closeModal("qrModal"); });
+  document.getElementById("copyQrLinkBtn").addEventListener("click", function(){
+    if (albumId) copyText(albumLink(albumId), "Album link copied.");
+  });
+  document.getElementById("showRecoveryBtn").addEventListener("click", async function(){
+    if (!albumId) { showToast("No album open yet."); return; }
+    if (recoveryCode) {
+      document.getElementById("recoveryCodeText").textContent = recoveryCode;
+      openModal("recoveryModal");
+      return;
+    }
+    if (!API_CONFIGURED) { showToast("The backend isn’t connected yet — the recovery code appears once it is."); return; }
+    try {
+      var res = await fetch(API_BASE + "/api/albums/" + encodeURIComponent(albumId) + "/recovery-code", { method: "POST", headers: apiHeaders() });
+      if (res.status === 409) { showToast("This album already has a recovery code — it was shown when the album was created."); return; }
+      if (!res.ok) throw new Error("Could not get a recovery code (" + res.status + ").");
+      var data = await res.json();
+      storeRecoveryCode(data.recovery_code);
+      document.getElementById("recoveryCodeText").textContent = data.recovery_code;
+      openModal("recoveryModal");
+    } catch (e) {
+      showToast(e && e.message ? e.message : "Could not get a recovery code.");
+    }
+  });
+  document.getElementById("recoveryClose").addEventListener("click", function(){ closeModal("recoveryModal"); });
+  document.getElementById("recoveryBackdrop").addEventListener("click", function(){ closeModal("recoveryModal"); });
+  document.getElementById("copyRecoveryBtn").addEventListener("click", function(){
+    if (recoveryCode) copyText(recoveryCode, "Recovery code copied — write it down somewhere safe.");
+  });
+  document.getElementById("recoverAlbumBtn").addEventListener("click", function(){
+    document.getElementById("recoverInput").value = "";
+    openModal("recoverModal");
+  });
+  document.getElementById("recoverClose").addEventListener("click", function(){ closeModal("recoverModal"); });
+  document.getElementById("recoverBackdrop").addEventListener("click", function(){ closeModal("recoverModal"); });
+  document.getElementById("recoverSubmitBtn").addEventListener("click", async function(){
+    var code = document.getElementById("recoverInput").value.trim();
+    if (!code) { showToast("Enter the 8-character recovery code."); return; }
+    if (!API_CONFIGURED) { showToast("The backend isn’t connected yet — recovery needs it."); return; }
+    try {
+      var res = await fetch(API_BASE + "/api/albums/recover", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code }) });
+      if (!res.ok) throw new Error(res.status === 404 ? "No album matches that code." : "Recovery failed (" + res.status + ").");
+      var data = await res.json();
+      closeModal("recoverModal");
+      storeAlbumId(data.id);
+      var norm = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      storeRecoveryCode(norm.slice(0, 4) + "-" + norm.slice(4));
+      showToast("Album recovered.");
+      loadAlbum();
+    } catch (e) {
+      showToast(e && e.message ? e.message : "Recovery failed — check the code and try again.");
+    }
+  });
+  document.getElementById("viewDemoBtn").addEventListener("click", function(){
+    if (albumMode === "demo") { loadAlbum(); }
+    else { setDemo(); }
+  });
+  document.getElementById("emptyDemoBtn").addEventListener("click", function(){ setDemo(); });
+  function readDuration(file){
+    return new Promise(function(resolve){
+      var url = URL.createObjectURL(file);
+      var v = document.createElement("video");
+      v.preload = "metadata";
+      v.onloadedmetadata = function(){ var d = v.duration; URL.revokeObjectURL(url); resolve(isFinite(d) ? Math.round(d) : null); };
+      v.onerror = function(){ URL.revokeObjectURL(url); resolve(null); };
+      v.src = url;
+    });
+  }
+  async function uploadToAlbum(file){
+    if (!albumId) { showToast("No album open yet."); return; }
+    if (albumMode === "demo") { showToast("The demo album is read-only — open your own album to upload."); return; }
+    if (file.type.indexOf("video/") !== 0) { showToast("That file is not a video — choose an MP4."); return; }
+    if (file.size > 20 * 1024 * 1024) { showToast("That file is over 20 MB — the free tier limit."); return; }
+    if (!API_CONFIGURED) { showToast("Uploads need the backend — it isn’t connected yet."); return; }
+    showToast("Uploading…");
+    try {
+      var sigRes = await fetch(API_BASE + "/api/albums/" + encodeURIComponent(albumId) + "/upload-signature", { method: "POST", headers: apiHeaders() });
+      if (!sigRes.ok) throw new Error("Could not get an upload signature (" + sigRes.status + ").");
+      var sig = await sigRes.json();
+      var duration = await readDuration(file);
+      var form = new FormData();
+      form.append("file", file);
+      form.append("api_key", sig.apiKey);
+      form.append("timestamp", sig.timestamp);
+      form.append("folder", sig.folder);
+      form.append("signature", sig.signature);
+      var upRes = await fetch(sig.uploadUrl, { method: "POST", body: form });
+      if (!upRes.ok) throw new Error("Upload failed (" + upRes.status + ").");
+      var up = await upRes.json();
+      var metaRes = await fetch(API_BASE + "/api/albums/" + encodeURIComponent(albumId) + "/videos", {
+        method: "POST", headers: apiHeaders(),
+        body: JSON.stringify({
+          title: file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim() || "Uploaded video",
+          prompt: "",
+          video_url: up.secure_url,
+          poster_url: null,
+          cloudinary_public_id: up.public_id,
+          duration_sec: duration,
+          size_bytes: file.size
+        })
+      });
+      if (!metaRes.ok) throw new Error("Could not save the video (" + metaRes.status + ").");
+      var saved = await metaRes.json();
+      videos.unshift(mapApiVideo(saved));
+      resetVideoFilters();
+      updateFeatured();
+      render();
+      showToast("Video added to your album.");
+    } catch (err) {
+      showToast(err && err.message ? err.message : "Upload failed — try again.");
+    }
+  }
+  document.getElementById("uploadToAlbumBtn").addEventListener("click", function(){
+    document.getElementById("albumUploadInput").click();
+  });
+  document.getElementById("emptyUploadBtn").addEventListener("click", function(){
+    document.getElementById("albumUploadInput").click();
+  });
+  document.getElementById("albumUploadInput").addEventListener("change", function(e){
+    var file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    uploadToAlbum(file);
+  });
+  initAlbum();
 
   updatePath();
   render();
